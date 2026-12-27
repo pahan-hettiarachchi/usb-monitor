@@ -8,8 +8,8 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-yellow)](LICENSE)
 
 A lightweight, zero-dependency Python **endpoint security tool** that logs USB connections, raises real-time alerts when an untrusted device connects, tracks USB storage read/write totals, and lets you trust or block devices from a modern local web dashboard.
-
 ---
+## Demo  https://github.com/user-attachments/assets/1c07d844-9f59-451c-b605-ab6724799ce1
 
 ## Why USB Security Matters
 
