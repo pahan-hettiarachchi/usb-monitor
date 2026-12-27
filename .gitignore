@@ -1,0 +1,4 @@
+allowlist.json
+usb_events.log
+__pycache__/
+blocklist.json

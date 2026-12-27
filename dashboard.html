@@ -1,0 +1,564 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>USB Device Monitor</title>
+<style>
+  :root {
+    --bg: #0b1120;
+    --surface: #111827;
+    --surface-hover: #1e293b;
+    --border: #1f2937;
+    --text: #f3f4f6;
+    --text-muted: #9ca3af;
+    --accent: #3b82f6;
+    --accent-hover: #2563eb;
+    --good-bg: rgba(16, 185, 129, 0.14);
+    --good-text: #34d399;
+    --good-border: rgba(16, 185, 129, 0.3);
+    --bad-bg: rgba(239, 68, 68, 0.14);
+    --bad-text: #f87171;
+    --bad-border: rgba(239, 68, 68, 0.3);
+    --warn-bg: rgba(245, 158, 11, 0.14);
+    --warn-text: #fbbf24;
+    --warn-border: rgba(245, 158, 11, 0.3);
+    --btn-bg: #1f2937;
+    --btn-hover: #374151;
+    --btn-border: #374151;
+    --shadow: 0 4px 20px rgba(0, 0, 0, 0.25);
+  }
+
+  [data-theme="light"] {
+    --bg: #f8fafc;
+    --surface: #ffffff;
+    --surface-hover: #f1f5f9;
+    --border: #e2e8f0;
+    --text: #0f172a;
+    --text-muted: #64748b;
+    --accent: #2563eb;
+    --accent-hover: #1d4ed8;
+    --good-bg: #ecfdf5;
+    --good-text: #059669;
+    --good-border: #a7f3d0;
+    --bad-bg: #fef2f2;
+    --bad-text: #dc2626;
+    --bad-border: #fecaca;
+    --warn-bg: #fffbeb;
+    --warn-text: #d97706;
+    --warn-border: #fde68a;
+    --btn-bg: #f8fafc;
+    --btn-hover: #e2e8f0;
+    --btn-border: #cbd5e1;
+    --shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+    transition: background 0.2s, color 0.2s;
+  }
+
+  .container {
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 28px 20px 60px;
+  }
+
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .brand-icon {
+    width: 40px; height: 40px; border-radius: 10px;
+    background: linear-gradient(135deg, var(--accent), #6366f1);
+    display: grid; place-items: center;
+    color: #fff; font-weight: 700; font-size: 18px;
+    box-shadow: var(--shadow);
+  }
+  .brand h1 { margin: 0; font-size: 1.4rem; letter-spacing: -0.02em; }
+  .brand p { margin: 0; font-size: 0.82rem; color: var(--text-muted); }
+  .header-actions { display: flex; align-items: center; gap: 10px; }
+  .live-pill {
+    display: inline-flex; align-items: center; gap: 7px;
+    padding: 6px 12px; border-radius: 999px;
+    background: var(--surface); border: 1px solid var(--border);
+    font-size: 0.8rem; color: var(--text-muted);
+  }
+  .dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--good-text); box-shadow: 0 0 0 3px var(--good-bg);
+    animation: pulse 2s infinite;
+  }
+  .dot.offline { background: var(--bad-text); box-shadow: 0 0 0 3px var(--bad-bg); animation: none; }
+  @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
+
+  #error-box {
+    display: none; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 12px 16px; margin-bottom: 20px; border-radius: 10px;
+    background: var(--bad-bg); border: 1px solid var(--bad-border);
+    color: var(--bad-text); font-size: 0.9rem;
+  }
+  #error-box.show { display: flex; }
+
+  .stats {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    gap: 14px; margin-bottom: 26px;
+  }
+  .stat-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 12px; padding: 16px 18px; box-shadow: var(--shadow);
+  }
+  .stat-label {
+    font-size: 0.78rem; text-transform: uppercase;
+    letter-spacing: 0.05em; color: var(--text-muted); margin-bottom: 6px;
+  }
+  .stat-value { font-size: 1.75rem; font-weight: 700; letter-spacing: -0.02em; }
+  .stat-value.good { color: var(--good-text); }
+  .stat-value.bad { color: var(--bad-text); }
+  .stat-value.warn { color: var(--warn-text); }
+
+  .card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 12px; margin-bottom: 22px; box-shadow: var(--shadow); overflow: hidden;
+  }
+  .card-header {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 12px; padding: 15px 18px; border-bottom: 1px solid var(--border);
+  }
+  .card-header h2 { margin: 0; font-size: 1rem; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+  .count-chip {
+    font-size: 0.75rem; font-weight: 600; padding: 2px 8px; border-radius: 999px;
+    background: var(--bg); color: var(--text-muted); border: 1px solid var(--border);
+  }
+  .two-col {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+    gap: 20px; margin-bottom: 22px;
+  }
+  .two-col .card { margin-bottom: 0; }
+
+  input[type="search"] {
+    background: var(--bg); border: 1px solid var(--border); color: var(--text);
+    padding: 6px 12px; border-radius: 8px; font-size: 0.85rem; min-width: 220px; outline: none;
+  }
+  input[type="search"]:focus { border-color: var(--accent); }
+
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+  th {
+    text-align: left; padding: 11px 16px; font-size: 0.74rem; font-weight: 600;
+    text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-muted);
+    border-bottom: 1px solid var(--border); white-space: nowrap;
+  }
+  td { padding: 12px 16px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+  tbody tr:last-child td { border-bottom: 0; }
+  tbody tr:hover { background: var(--surface-hover); }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.8rem; color: var(--text-muted); }
+  .empty { text-align: center; padding: 26px 16px; color: var(--text-muted); font-size: 0.88rem; }
+
+  tr.date-group td {
+    background: var(--bg); color: var(--text); font-size: 0.8rem; font-weight: 600;
+    padding: 10px 16px; cursor: pointer; user-select: none; border-top: 1px solid var(--border);
+  }
+  tr.date-group:hover td { background: var(--surface-hover); }
+  .date-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .date-left { display: inline-flex; align-items: center; gap: 8px; }
+  .chevron { display: inline-block; width: 14px; color: var(--text-muted); transition: transform 0.15s ease; }
+  .chevron.open { transform: rotate(90deg); }
+  .date-meta { display: inline-flex; align-items: center; gap: 8px; font-size: 0.75rem; font-weight: 500; color: var(--text-muted); }
+
+  .badge {
+    display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 999px;
+    font-size: 0.76rem; font-weight: 600; border: 1px solid transparent; white-space: nowrap;
+  }
+  .badge.good { background: var(--good-bg); color: var(--good-text); border-color: var(--good-border); }
+  .badge.bad { background: var(--bad-bg); color: var(--bad-text); border-color: var(--bad-border); }
+  .badge.warn { background: var(--warn-bg); color: var(--warn-text); border-color: var(--warn-border); }
+
+  button {
+    font-family: inherit; font-size: 0.8rem; font-weight: 500; padding: 6px 12px;
+    border-radius: 7px; border: 1px solid var(--btn-border); background: var(--btn-bg);
+    color: var(--text); cursor: pointer; transition: background 0.15s, border-color 0.15s; white-space: nowrap;
+  }
+  button:hover { background: var(--btn-hover); }
+  button.btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button.btn-primary:hover { background: var(--accent-hover); }
+  button.btn-danger { background: var(--bad-bg); border-color: var(--bad-border); color: var(--bad-text); }
+  button.btn-danger:hover { background: #ef4444; border-color: #ef4444; color: #fff; }
+  button.btn-ghost { background: transparent; border-color: transparent; color: inherit; padding: 4px 8px; }
+  .actions-group { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .protected-label { font-size: 0.78rem; color: var(--text-muted); padding: 0 4px; }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div class="brand">
+      <div class="brand-icon">U</div>
+      <div>
+        <h1>USB Device Monitor</h1>
+        <p>Local real-time device inventory, allowlist &amp; access control</p>
+      </div>
+    </div>
+    <div class="header-actions">
+      <div class="live-pill">
+        <span class="dot" id="status-dot"></span>
+        <span id="status-text">Monitoring</span>
+      </div>
+      <button id="theme-toggle" type="button" title="Toggle light/dark mode">Light mode</button>
+    </div>
+  </header>
+
+  <div id="error-box" role="alert">
+    <span id="error-text"></span>
+    <button class="btn-ghost" id="error-dismiss" type="button">Dismiss</button>
+  </div>
+
+  <section class="stats" aria-label="Summary statistics">
+    <div class="stat-card">
+      <div class="stat-label">Connected Now</div>
+      <div class="stat-value" id="stat-connected">0</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Unknown Connected</div>
+      <div class="stat-value warn" id="stat-unknown">0</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Trusted List</div>
+      <div class="stat-value good" id="stat-trusted">0</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Blocked List</div>
+      <div class="stat-value bad" id="stat-blocked">0</div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-header">
+      <h2>Connected Devices <span class="count-chip" id="count-connected">0</span></h2>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Device</th><th>Device ID</th><th>Status</th><th>Read</th><th>Written</th><th>Actions</th></tr>
+        </thead>
+        <tbody id="connected"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <div class="two-col">
+    <section class="card">
+      <div class="card-header">
+        <h2>Trusted List <span class="count-chip" id="count-trusted">0</span></h2>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Device</th><th>Device ID</th><th>Action</th></tr></thead>
+          <tbody id="trusted"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-header">
+        <h2>Blocked List <span class="count-chip" id="count-blocked">0</span></h2>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Device</th><th>Device ID</th><th>Action</th></tr></thead>
+          <tbody id="blocked"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <section class="card">
+    <div class="card-header">
+      <h2>Connection History <span class="count-chip" id="count-history">0</span></h2>
+      <input type="search" id="history-filter" placeholder="Filter by device name, ID, or status...">
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Device</th><th>Plugged In</th><th>Removed</th><th>First Seen As</th><th>Read</th><th>Written</th></tr>
+        </thead>
+        <tbody id="history"></tbody>
+      </table>
+    </div>
+  </section>
+</div>
+
+<script>
+const token = location.hash.slice(1);
+const $ = id => document.getElementById(id);
+let actionError = "";
+let lastData = null;
+const openGroups = new Set(["Today"]);
+
+const root = document.documentElement;
+const savedTheme = localStorage.getItem("usb-monitor-theme") || "dark";
+root.setAttribute("data-theme", savedTheme);
+$("theme-toggle").textContent = savedTheme === "dark" ? "Light mode" : "Dark mode";
+$("theme-toggle").onclick = () => {
+  const next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
+  root.setAttribute("data-theme", next);
+  localStorage.setItem("usb-monitor-theme", next);
+  $("theme-toggle").textContent = next === "dark" ? "Light mode" : "Dark mode";
+};
+
+$("error-dismiss").onclick = () => { actionError = ""; showError(""); };
+$("history-filter").oninput = () => { if (lastData) renderHistory(lastData.history); };
+
+function showError(msg) {
+  $("error-text").textContent = msg;
+  $("error-box").classList.toggle("show", Boolean(msg));
+}
+
+function setLive(online, text) {
+  $("status-dot").classList.toggle("offline", !online);
+  $("status-text").textContent = text;
+}
+
+function size(n) {
+  if (n === null || n === undefined) return "—";
+  const units = ["B", "KB", "MB", "GB", "TB"];
+  let i = 0;
+  while (n >= 1024 && i < units.length - 1) { n /= 1024; i++; }
+  return n.toFixed(i ? 1 : 0) + " " + units[i];
+}
+
+function dateLabel(iso) {
+  const d = new Date(iso);
+  const today = new Date();
+  const yesterday = new Date();
+  yesterday.setDate(today.getDate() - 1);
+  const sameDay = (a, b) =>
+    a.getFullYear() === b.getFullYear() &&
+    a.getMonth() === b.getMonth() &&
+    a.getDate() === b.getDate();
+  if (sameDay(d, today)) return "Today";
+  if (sameDay(d, yesterday)) return "Yesterday";
+  return d.toLocaleDateString(undefined, { weekday: "short", year: "numeric", month: "short", day: "numeric" });
+}
+
+const timeOnly = t => new Date(t).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+
+function badge(label, kind) {
+  const s = document.createElement("span");
+  s.className = "badge " + kind;
+  s.textContent = label;
+  return s;
+}
+
+function mono(text) {
+  const s = document.createElement("span");
+  s.className = "mono";
+  s.textContent = text;
+  return s;
+}
+
+function row(body, cells) {
+  const tr = body.insertRow();
+  for (const c of cells) {
+    const td = tr.insertCell();
+    if (c instanceof Node) td.append(c);
+    else td.textContent = c;
+  }
+}
+
+function emptyRow(body, colSpan, message) {
+  const tr = body.insertRow();
+  const td = tr.insertCell();
+  td.colSpan = colSpan;
+  td.className = "empty";
+  td.textContent = message;
+}
+
+function button(label, path, id, cls = "") {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.className = cls;
+  b.textContent = label;
+  b.onclick = async () => {
+    if (path === "block" && !confirm("Block this device? Eject it safely first if files are open.")) return;
+    b.disabled = true;
+    try {
+      const r = await fetch("/api/" + path, {
+        method: "POST",
+        headers: {"X-Token": token},
+        body: JSON.stringify({id})
+      });
+      actionError = r.ok ? "" : ((await r.json()).error || "Action failed");
+    } catch (e) {
+      actionError = e.message;
+    }
+    refresh();
+  };
+  return b;
+}
+
+function actions(d) {
+  const box = document.createElement("div");
+  box.className = "actions-group";
+  box.append(
+    d.trusted
+      ? button("Remove trust", "untrust", d.id)
+      : button("Trust", "trust", d.id, "btn-primary")
+  );
+  if (d.blocked) box.append(button("Unblock", "unblock", d.id));
+  else if (d.blockable) box.append(button("Block", "block", d.id, "btn-danger"));
+  else {
+    const label = document.createElement("span");
+    label.className = "protected-label";
+    label.textContent = "Protected";
+    box.append(label);
+  }
+  return box;
+}
+
+function fill(id, colSpan, rows, emptyMsg) {
+  const body = $(id);
+  body.replaceChildren();
+  if (!rows.length) { emptyRow(body, colSpan, emptyMsg); return; }
+  rows.forEach(r => row(body, r));
+}
+
+function renderHistory(items) {
+  const q = $("history-filter").value.trim().toLowerCase();
+  const filtered = q
+    ? items.filter(h =>
+        h.name.toLowerCase().includes(q) ||
+        h.id.toLowerCase().includes(q) ||
+        (h.unknown ? "unknown" : "trusted").includes(q))
+    : items;
+
+  $("count-history").textContent = filtered.length;
+  const body = $("history");
+  body.replaceChildren();
+
+  if (!filtered.length) {
+    emptyRow(body, 6, q ? "No matching history entries." : "No connection history recorded yet.");
+    return;
+  }
+
+  const groups = new Map();
+  for (const h of filtered) {
+    const label = dateLabel(h.plugged);
+    if (!groups.has(label)) groups.set(label, []);
+    groups.get(label).push(h);
+  }
+
+  for (const [label, rows] of groups) {
+    const isOpen = q ? true : openGroups.has(label);
+    const unknownCount = rows.filter(r => r.unknown).length;
+
+    const gTr = body.insertRow();
+    gTr.className = "date-group";
+    const gTd = gTr.insertCell();
+    gTd.colSpan = 6;
+
+    const header = document.createElement("div");
+    header.className = "date-header";
+
+    const left = document.createElement("div");
+    left.className = "date-left";
+    const chev = document.createElement("span");
+    chev.className = "chevron" + (isOpen ? " open" : "");
+    chev.textContent = "▸";
+    const title = document.createElement("span");
+    title.textContent = label;
+    left.append(chev, title);
+
+    const meta = document.createElement("div");
+    meta.className = "date-meta";
+    const count = document.createElement("span");
+    count.textContent = `${rows.length} ${rows.length === 1 ? "event" : "events"}`;
+    meta.append(count);
+    if (unknownCount > 0) meta.append(badge(`${unknownCount} unknown`, "bad"));
+
+    header.append(left, meta);
+    gTd.append(header);
+
+    gTr.onclick = () => {
+      if (openGroups.has(label)) openGroups.delete(label);
+      else openGroups.add(label);
+      renderHistory(lastData ? lastData.history : items);
+    };
+
+    if (!isOpen) continue;
+
+    for (const h of rows) {
+      row(body, [
+        h.name,
+        timeOnly(h.plugged),
+        h.removed ? timeOnly(h.removed) : h.open ? badge("Connected", "good") : "Monitor stopped",
+        h.unknown ? badge("Unknown", "bad") : badge("Trusted", "good"),
+        size(h.read),
+        size(h.written)
+      ]);
+    }
+  }
+}
+
+async function refresh() {
+  let data;
+  try {
+    const r = await fetch("/api/state", {headers: {"X-Token": token}});
+    if (!r.ok) throw new Error("Access denied. Open the full link printed in the terminal.");
+    data = await r.json();
+    lastData = data;
+    setLive(true, "Monitoring");
+  } catch (e) {
+    setLive(false, "Disconnected");
+    showError(e.message);
+    return;
+  }
+
+  showError(actionError || data.error);
+
+  const trustedEntries = Object.entries(data.trusted);
+  const blockedEntries = Object.entries(data.blocked);
+  const unknownCount = data.connected.filter(d => !d.trusted && !d.blocked).length;
+
+  $("stat-connected").textContent = data.connected.length;
+  $("stat-unknown").textContent = unknownCount;
+  $("stat-trusted").textContent = trustedEntries.length;
+  $("stat-blocked").textContent = blockedEntries.length;
+
+  $("count-connected").textContent = data.connected.length;
+  $("count-trusted").textContent = trustedEntries.length;
+  $("count-blocked").textContent = blockedEntries.length;
+
+  fill("connected", 6, data.connected.map(d => [
+    d.name, mono(d.id),
+    d.blocked ? badge("Blocked", "bad") : d.trusted ? badge("Trusted", "good") : badge("Unknown", "warn"),
+    size(d.bytes_read), size(d.bytes_written), actions(d)
+  ]), "No USB devices currently connected.");
+
+  fill("trusted", 3, trustedEntries.map(([id, name]) => [
+    name, mono(id), button("Remove trust", "untrust", id)
+  ]), "No trusted devices added yet.");
+
+  fill("blocked", 3, blockedEntries.map(([id, name]) => [
+    name, mono(id), button("Unblock", "unblock", id)
+  ]), "No devices are currently blocked.");
+
+  renderHistory(data.history);
+}
+
+refresh();
+setInterval(refresh, 2000);
+</script>
+</body>
+</html>
