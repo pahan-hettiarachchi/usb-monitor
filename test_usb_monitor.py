@@ -1,5 +1,6 @@
 import json
 import plistlib
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -16,6 +17,7 @@ class MonitorTests(unittest.TestCase):
         self.assertEqual(um.find_events(current, {}, set())[0]["event"], "disconnected")
         self.assertEqual(um.find_events(current, current, set()), [])
 
+    @unittest.skipUnless(sys.platform.startswith("linux"), "requires Linux sysfs")
     def test_linux_scan(self):
         with tempfile.TemporaryDirectory() as tmp:
             for folder in ("1-1", "usb1"):
