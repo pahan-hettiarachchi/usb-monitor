@@ -1,4 +1,5 @@
 import json
+import sys
 import tempfile
 import threading
 import unittest
@@ -79,6 +80,7 @@ class DashboardTests(unittest.TestCase):
         with opener.open(urllib.request.Request(url, headers={"X-Token": "secret"})) as reply:
             self.assertEqual(json.load(reply)["connected"], [])
 
+    @unittest.skipUnless(sys.platform.startswith("linux"), "requires Linux sysfs")
     def test_linux_transfer_counters(self):
         root = self.tracker.log.parent
         device = root / "usbdevices" / "1-1"
